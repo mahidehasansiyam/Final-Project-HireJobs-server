@@ -37,6 +37,12 @@ async function run() {
     const subscriptionCollections = db.collection('subscriptions');
     const usersCollections = db.collection('user');
 
+    // GET users
+    app.get('/api/users', async (req, res) => {
+      const users = await usersCollections.find().toArray();
+      res.send(users || []);
+    });
+
     // GET jobs
     app.get('/api/jobs', async (req, res) => {
       const query = {};
@@ -101,6 +107,16 @@ async function run() {
          }
          const jobcount = await jobsCollections.countDocuments(filter)
          company.jobcount = jobcount
+         
+         if (company.recruiterId) {
+           let recruiter = await usersCollections.findOne({ _id: company.recruiterId });
+           if (!recruiter && ObjectId.isValid(company.recruiterId)) {
+             recruiter = await usersCollections.findOne({ _id: new ObjectId(company.recruiterId) });
+           }
+           if (recruiter) {
+             company.recruiterEmail = recruiter.email;
+           }
+         }
        }
 
        res.json(companies || {});
